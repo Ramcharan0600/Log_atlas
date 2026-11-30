@@ -216,7 +216,7 @@ def build():
                         "Synthetic demo data is always flagged in the UI, in job records and in reports.",
                         "Every metric comes from an executed run on the selected data. Nothing is hard-coded.",
                         "Privacy by default: sensitive values are masked before they are written to the database.",
-                        "Works without any API key or internet connection. An optional LLM can rewrite summaries but cannot introduce numbers that are not in the facts."])]
+                        "Log analysis works without any API key or internet connection. Model analysis and solutions need a provider key or a local Ollama model."])]
     story += shot("overview.jpg", "Figure 1. The Overview page: counts, volume timeline, severity split, top clusters and recent anomalies.")
     story += [PageBreak()]
 
@@ -246,7 +246,7 @@ def build():
                   ("Anomalies", "Isolation Forest, rolling z-score, per-cluster spikes, new and rare patterns, error-ratio shift, component outliers.", "pipelines/anomaly_detection"),
                   ("Analysis", "Per-cluster statistics, trend, related clusters, priority score.", "services/analysis.py"),
                   ("Root cause", "Evidence collection, temporal precedence, hypothesis, evidence level, investigation steps.", "pipelines/root_cause"),
-                  ("Summaries", "Rule-based text, optional LLM rewrite guarded against invented numbers.", "pipelines/summarization"),
+                  ("Summaries", "Rule-based cluster text. Model analysis and solutions are documented in docs/report.md.", "pipelines/summarization"),
                   ("Evaluation", "Supervised and unsupervised metrics, configuration grid, runtime and memory.", "pipelines/evaluation"),
                   ("Storage and API", "SQLAlchemy models, Alembic migrations, FastAPI routes feeding the dashboard and reports.", "models, api/routes.py")]),
               H2("2.3 Key design decisions"),
@@ -289,8 +289,7 @@ def build():
                 "triggers, with temporal order only. Evidence strength counts independent signals (volume of at least 20, rising trend, several services, each anomaly, a predecessor): "
                 "four or more is Strong, two or more Moderate, otherwise Limited. This is deliberately not a probability."),
               H2("3.8 Summaries"),
-              P("Summaries are rule-based from the statistics. When an LLM is configured it receives a JSON fact sheet only, and its output is discarded if it contains numbers that are "
-                "not in the facts."),
+              P("Cluster summaries are rule-based from the statistics. AI log analysis and solutions use schema-validated, rule-checked model output; see docs/report.md."),
               H2("3.9 Evaluation"),
               *bullets(["Supervised clustering: ARI, NMI, homogeneity, completeness and V-measure. Noise points count as singletons, so noise is penalised.",
                         "Unsupervised clustering: silhouette (cosine, non-noise, at most 5,000 points), Davies-Bouldin, Calinski-Harabasz. These assume convex clusters and ignore noise, so they are weak for density-based methods.",
@@ -446,8 +445,7 @@ docker compose up --build      # UI http://localhost:8080, API http://localhost:
                       ["EMBEDDING_MODEL", "all-MiniLM-L6-v2", "any Hugging Face sentence-embedding model id"],
                       ["EMBEDDINGS_ENABLED", "true", "false skips embeddings entirely"],
                       ["HF_TOKEN", "empty", "only needed for private or gated models"],
-                      ["LLM_PROVIDER", "empty", "openai or gemini; empty runs fully offline"],
-                      ["LLM_API_KEY, LLM_MODEL", "empty", "credentials and model for the optional summary rewrite"],
+                      ["GROQ_API_KEY, OPENROUTER_API_KEY", "empty", "keys for hosted models (HF_TOKEN too)"],
                       ["LOG_LEVEL", "INFO", "backend log level"],
                       ["VITE_API_URL", "proxied", "frontend build-time backend URL when hosted separately"],
                       ["POSTGRES_PASSWORD", "logmind", "used by docker-compose for the database container"]], [4.4, 4.4, 8.2], first_bold=True)]

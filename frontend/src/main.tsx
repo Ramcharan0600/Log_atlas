@@ -15,6 +15,11 @@ import Evaluation from "./pages/Evaluation";
 import UploadPage from "./pages/Upload";
 import Reports from "./pages/Reports";
 import { Empty } from "./components/ui";
+import Incidents from "./pages/Incidents";
+import Actions from "./pages/Actions";
+import Models from "./pages/Models";
+import Audit from "./pages/Audit";
+import Solve from "./pages/Solve";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -29,6 +34,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="clusters/:id" element={<ClusterDetail />} />
               <Route path="anomalies" element={<Anomalies />} />
               <Route path="insights" element={<Insights />} />
+              <Route path="solve" element={<Solve />} />
+              <Route path="incidents" element={<Incidents />} />
+              <Route path="actions" element={<Actions />} />
+              <Route path="models" element={<Models />} />
+              <Route path="audit" element={<Audit />} />
               <Route path="evaluation" element={<Evaluation />} />
               <Route path="upload" element={<UploadPage />} />
               <Route path="reports" element={<Reports />} />

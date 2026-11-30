@@ -10,6 +10,7 @@ from pathlib import Path
 
 from sqlalchemy import insert, select
 
+from app.ai import workflows
 from app.core.config import get_settings
 from app.database.session import SessionLocal
 from app.models import Anomaly, AnalysisJob, Cluster, Insight, LogEntry, LogTemplate, ModelExperiment, UploadedFile
@@ -112,11 +113,18 @@ def run_job(job_id: int) -> None:
                     f.encoding, f.detected_format = m["encoding"], m["format"]
             db.commit()
         _set(job_id, stage="Normalizing", progress=0.15, total_logs=len(rows))
-        res = analyze(rows, cfg, lambda p, s: _set(job_id, progress=p, stage=s),
-                      {"llm_provider": st.llm_provider, "llm_api_key": st.llm_api_key, "llm_model": st.llm_model})
+        res = analyze(rows, cfg, lambda p, s: _set(job_id, progress=p, stage=s))
         _persist(job_id, res, meta)
         _set(job_id, status="completed", stage="Done", progress=1.0, processing_completed=datetime.utcnow(),
              stats={**res["stats"], "invalid_lines": meta["invalid_lines"], "files": meta["files"], "masking": meta["masking"], "evaluation": res["evaluation"]})
+        if cfg.get("auto_solutions") or cfg.get("ai_analysis"):
+            try:
+                if cfg.get("ai_analysis"):
+                    workflows.auto_analyse(job_id, cfg)
+                if cfg.get("auto_solutions"):
+                    workflows.auto_solve(job_id, cfg)
+            except Exception:  # noqa: BLE001 - optional step: the completed analysis stays valid
+                log.exception("job %s: automatic AI steps could not be queued", job_id)
     except IngestionError as e:
         log.warning("job %s rejected: %s", job_id, e)
         _set(job_id, status="failed", stage="Failed", error=str(e))

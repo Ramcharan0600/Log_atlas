@@ -4,8 +4,10 @@ import tempfile
 from pathlib import Path
 
 _tmp = tempfile.mkdtemp(prefix="logmind_test_")
-os.environ.update(DATABASE_URL=f"sqlite:///{_tmp}/test.db", UPLOAD_DIR=f"{_tmp}/uploads", CACHE_DIR=f"{_tmp}/cache", DATASET_DIR=f"{_tmp}/datasets",
-                  EMBEDDINGS_ENABLED="false", RATE_LIMIT_PER_MINUTE="0", LLM_PROVIDER="", LLM_API_KEY="")
+os.environ.update(ATLAS_NO_ENV_FILE="1", DATABASE_URL=f"sqlite:///{_tmp}/test.db", UPLOAD_DIR=f"{_tmp}/uploads", CACHE_DIR=f"{_tmp}/cache", DATASET_DIR=f"{_tmp}/datasets",
+                  EMBEDDINGS_ENABLED="false", RATE_LIMIT_PER_MINUTE="0", HF_TOKEN="test-token-not-real", OLLAMA_ENABLED="false",
+                  ALLOW_FAULT_INJECTION="true", LLM_BACKOFF_SECONDS="0",
+                  PROJECT_BUDGET_USD="100", USER_DAILY_BUDGET_USD="100")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import SolutionPanel from "../components/SolutionPanel";
 import { useApi } from "../hooks/useApi";
 import { useJob } from "../hooks/useJob";
 import { Async, Badge, Empty, NeedJob, PageHeader, Skeleton } from "../components/ui";
@@ -10,13 +11,17 @@ import { Anomaly, AnomalyDetail } from "../types";
 type List = { total: number; items: Anomaly[]; kinds: string[] };
 
 export default function Anomalies() {
-  const { jobId } = useJob();
+  const { jobId, jobs, setJobId } = useJob();
+  const [params] = useSearchParams();
   const [kind, setKind] = useState(""); const [min, setMin] = useState(0); const [sel, setSel] = useState<number | null>(null);
+  const linked = Number(params.get("id")) || null; const linkedJob = Number(params.get("job")) || null;
+  useEffect(() => { if (linkedJob && jobs.some((j) => j.id === linkedJob)) setJobId(linkedJob); }, [linkedJob, jobs.length, setJobId]);
+  useEffect(() => { setSel(linked); }, [linked, jobId]);
   const state = useApi<List>(jobId ? `/analysis/${jobId}/anomalies?page_size=100&min_score=${min}${kind ? `&kind=${encodeURIComponent(kind)}` : ""}` : null);
   const detail = useApi<AnomalyDetail>(jobId && sel ? `/analysis/${jobId}/anomalies/${sel}` : null);
   return (
     <div>
-      <PageHeader title="Anomaly Center" sub="Each anomaly states which detector flagged it and why. Scores are detector-specific and not comparable across kinds." />
+      <PageHeader title="Anomaly Center" sub="Each anomaly states which detector flagged it, why, and how to overcome it. Scores are detector-specific and not comparable across kinds." />
       <NeedJob>
         <Async state={state}>{(d) => (
           <>
@@ -35,7 +40,7 @@ export default function Anomalies() {
                         <td className="mono text-dim whitespace-nowrap">{fmtTime(a.detected_at)}</td><td><Badge v={a.severity} /></td><td className="text-xs">{a.cluster ? <Link className="hover:text-accent" onClick={(e) => e.stopPropagation()} to={`/clusters/${a.cluster}`}>{a.cluster_name}</Link> : "—"}</td></tr>))}</tbody></table>
                 </div>
                 <div className="lg:col-span-2 space-y-4">
-                  {!sel ? <div className="card text-dim text-sm">Select an anomaly to see the detection reason, potential impact, trend and related logs.</div> : !detail.data ? <Skeleton className="h-64" /> : (
+                  {!sel ? <div className="card text-dim text-sm">Select an anomaly to see why it was flagged and how to overcome it.</div> : !detail.data ? <Skeleton className="h-64" /> : (
                     <div className="card space-y-3">
                       <div className="flex gap-2 items-center"><Badge v={detail.data.severity} /><span className="mono">{kindLabel(detail.data.kind)}</span></div>
                       <div><div className="h-title">Detection reason</div><p className="text-sm">{detail.data.reason}</p></div>
@@ -44,6 +49,7 @@ export default function Anomalies() {
                       <div><div className="h-title">Related logs ({detail.data.n_logs})</div>
                         {detail.data.logs.slice(0, 8).map((l) => <pre key={l.id} className="mono whitespace-pre-wrap break-words bg-bg p-2 rounded mb-1">{l.timestamp ? fmtTime(l.timestamp) + " " : ""}{l.original_message}</pre>)}</div>
                     </div>)}
+                  {sel && jobId && detail.data?.id === sel && <SolutionPanel key={`${jobId}-${sel}`} jobId={jobId} anomalyId={sel} />}
                 </div>
               </div>)}
           </>)}</Async>
