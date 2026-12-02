@@ -198,7 +198,7 @@ docker compose up --build        # UI http://localhost:8080, API http://localhos
 - The backend container runs `alembic upgrade head` before starting.
 - Compose sets `DATABASE_URL` itself and passes only the variables listed in [`docker-compose.yml`](docker-compose.yml).
 - To use Ollama on your computer from the container, remove the `OLLAMA_URL` line from `.env` (the Compose default is `http://host.docker.internal:11434`).
-- Ports 8000 and 8080 are published on all network interfaces, so other devices on your network may reach the app, which has no sign-in.
+- Ports 8000 and 8080 are published on all network interfaces, so other devices on your network may reach the app. Keep sign-in enabled (`AUTH_ENABLED=true`) if the network is shared.
 - The Docker build has not been exercised in the authoring environment, so please report any problems.
 
 ## Deploy a demo (Render and Vercel)
