@@ -22,3 +22,19 @@ services:
         value: "50"
       - key: RATE_LIMIT_PER_MINUTE
         value: "120"
+      - key: HF_TOKEN              # hosted models; the token needs "Make calls to Inference Providers"
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD        # creates the admin account at startup
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: OLLAMA_ENABLED
+        value: "false"
+      - key: PROJECT_BUDGET_USD
+        value: "1.0"
+      - key: USER_DAILY_BUDGET_USD
+        value: "0.25"

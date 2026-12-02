@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { ChevronRight, Moon, Search, Sun } from "lucide-react";
 import { useJob } from "../hooks/useJob";
 import { useTheme } from "../hooks/useTheme";
+import { useAuth } from "../hooks/useAuth";
 import { NAV } from "./nav";
 import { Notice } from "../components/ui";
 
@@ -28,6 +29,7 @@ const Mark = () => (
 export default function AppLayout() {
   const { jobs, jobId, setJobId, connError } = useJob();
   const { theme, toggle } = useTheme();
+  const { user, logout } = useAuth();
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const search = (e: FormEvent) => { e.preventDefault(); nav(`/logs?q=${encodeURIComponent(q)}`); };
@@ -60,6 +62,10 @@ export default function AppLayout() {
             <input className="input !pl-8 !py-1.5 w-60" placeholder="Search logs" aria-label="Search logs" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <button className="btn-ghost !p-1.5" onClick={toggle} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title="Toggle theme">{theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}</button>
+          {user?.auth_enabled !== false && <>
+            <span className="mono text-dim">{user?.username} · {user?.role}</span>
+            <button className="btn-ghost !py-1" onClick={logout}>Sign out</button>
+          </>}
         </header>
         <main className="flex-1 p-4 md:p-8 min-w-0 max-w-[1500px] w-full mx-auto">{connError && <div className="mb-4"><Notice msg={`${connError} Retrying…`} /></div>}<Outlet /></main>
       </div>

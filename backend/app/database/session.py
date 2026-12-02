@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import get_settings
@@ -35,3 +35,15 @@ def init_db() -> None:
     from app import models  # noqa: F401  (register tables)
     if _is_sqlite:
         Base.metadata.create_all(engine)
+        add_missing_columns(engine)
+
+
+def add_missing_columns(bind) -> None:
+    """create_all never alters existing tables, so a database file from an older version needs its newer (nullable) columns added."""
+    existing = inspect(bind)
+    with bind.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            have = {c["name"] for c in existing.get_columns(table.name)}
+            for col in table.columns:
+                if col.name not in have and col.nullable:
+                    conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {col.type.compile(bind.dialect)}'))

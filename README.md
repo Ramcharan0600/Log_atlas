@@ -16,7 +16,7 @@ Atlas reads application and server logs and tells you which problems matter. It 
 6. **Cluster**: DBSCAN (default), HDBSCAN or K-Means on the unique messages. Noise is re-attached to template groups so every log belongs to a cluster.
 7. **Detect anomalies**: Isolation Forest, rolling z-score spikes (1 min, 5 min, 1 h), per-cluster spikes, new and rare patterns, error-ratio shifts and component outliers. Each anomaly stores a human-readable reason.
 8. **Prioritise**: a transparent heuristic score gives each cluster Critical, High, Medium or Low, and the UI shows the factor breakdown.
-9. **Explain**: root-cause hypotheses with typed evidence (observed fact, statistical finding, model prediction), possible upstream triggers and suggested investigation steps. An optional LLM can rewrite summaries but never invent numbers.
+9. **Explain**: root-cause hypotheses with typed evidence (observed fact, statistical finding, model prediction), possible upstream triggers and suggested investigation steps. 
 10. **Evaluate and report**: compares TF-IDF vs embeddings across the three algorithms, using ground truth when the data has labels, and exports reports.
 
 | Clusters | Anomalies |
@@ -24,6 +24,20 @@ Atlas reads application and server logs and tells you which problems matter. It 
 | ![Cluster explorer](docs/images/clusters.jpg) | ![Anomaly center](docs/images/anomalies.jpg) |
 | **Root-cause insights** | **Model evaluation** |
 | ![Root-cause insights](docs/images/insights.jpg) | ![Model evaluation](docs/images/evaluation.jpg) |
+
+## Verified AI solutions (multi-model)
+
+Every anomaly shows an instant rule-based fix. An engineer can also request an AI solution: probable cause, remediation steps, rollback plan and confirmation checks.
+
+- **Model selection** is **Automatic** (complexity, quality, speed, context and cost rules, with fallback) or **Manual** (choose generator and verifier) from the UI.
+- **Providers:** Groq, OpenRouter, the Hugging Face router and any model installed in a local Ollama. A provider is offered only when its key is set.
+- **Safety:** schema validation with bounded retries, citation checks, an independent verifier model, third-model arbitration on disagreement, deterministic business rules, role-based approval, budgets, caching, and a full audit trail. Atlas records actions; it never runs commands.
+
+**First run:** set `ADMIN_PASSWORD` in `.env` (or register the first account, which becomes admin). Set at least one of `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `HF_TOKEN`, or run Ollama. A fine-grained Hugging Face token needs the permission *Make calls to Inference Providers*. On an existing PostgreSQL database run `cd backend && alembic upgrade head`.
+
+**No login:** set `AUTH_ENABLED=false` in `.env` and restart the backend. Every request then acts as a built-in local admin, so use this only on your own machine. High and critical risk actions still need a second person to approve them, so they can only be rejected in this mode.
+
+Details: [`docs/report.md`](docs/report.md).
 
 ## Dashboard pages
 
@@ -35,6 +49,11 @@ Atlas reads application and server logs and tells you which problems matter. It 
 | Anomaly Center | detected anomalies with score, reason, impact and the logs involved |
 | Root-Cause Insights | hypotheses, evidence, potential causes, investigation steps, timeline |
 | Model Evaluation | feature and algorithm comparison, supervised and unsupervised metrics, runtime and memory, custom parameter runs |
+| AI Analyse & Solve | pick a model by name, have it analyse the logs, and get a solution for each anomaly |
+| Incident Intake | describe a problem in plain language; missing or conflicting facts are sent back for clarification |
+| Remediation Actions | approve, reject and close tracked actions |
+| Models & Budget | model availability, automatic choices, spend, budget, side-by-side comparison |
+| Audit Trail | every model call and business action; user roles |
 | Upload and Analysis | file upload, CSV column mapping, dataset catalog, analysis configuration, live progress |
 | Reports | PDF, CSV and JSON export |
 
@@ -67,7 +86,7 @@ npm install
 npm run dev
 ```
 
-Open **Upload and Analysis**, load a dataset (a bundled *Synthetic* one works offline, *BGL (Loghub 2k)* downloads real data) or drop your own file, then press **Start analysis**. No API key is needed. Sentence-Transformer weights download on first use; if that is not possible, a clearly labelled LSA approximation is used instead.
+Open **Upload and Analysis**, load a dataset (a bundled *Synthetic* one works offline, *BGL (Loghub 2k)* downloads real data) or drop your own file, then press **Start analysis**. No API key is needed for the log analysis; AI solutions need a Hugging Face token or Ollama. Sentence-Transformer weights download on first use; if that is not possible, a clearly labelled LSA approximation is used instead.
 
 ## Using PostgreSQL (and pgAdmin)
 

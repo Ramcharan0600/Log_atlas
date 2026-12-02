@@ -164,3 +164,122 @@ class ModelExperiment(Base):
     metrics: Mapped[dict] = mapped_column(JSON, default=dict)
     execution_time: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+    account_id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(80), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(10), default="viewer")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AiRun(Base):
+    """One multi-stage AI workflow execution with its stage-by-stage trace."""
+    __tablename__ = "ai_runs"
+    run_id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))  # solution | incident | compare
+    status: Mapped[str] = mapped_column(String(24), default="queued", index=True)
+    job_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    anomaly_id: Mapped[int | None] = mapped_column(Integer)
+    user_id: Mapped[int | None] = mapped_column(Integer)
+    request: Mapped[dict] = mapped_column(JSON, default=dict)
+    stages: Mapped[list] = mapped_column(JSON, default=list)
+    result: Mapped[dict] = mapped_column(JSON, default=dict)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class LlmCall(Base):
+    """Every model call (and every refusal to call) with selection reason, validation result, usage and cost."""
+    __tablename__ = "llm_calls"
+    call_id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    job_id: Mapped[int | None] = mapped_column(Integer)
+    user_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    task: Mapped[str] = mapped_column(String(20))
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str] = mapped_column(String(120))
+    selection_reason: Mapped[str | None] = mapped_column(Text)
+    prompt_version: Mapped[str] = mapped_column(String(40))
+    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20))  # pending | ok | invalid_output | error | cached | blocked | blocked_budget
+    error_type: Mapped[str | None] = mapped_column(String(40))
+    error_detail: Mapped[str | None] = mapped_column(Text)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost: Mapped[float] = mapped_column(Float, default=0.0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class LlmCache(Base):
+    __tablename__ = "llm_cache"
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model: Mapped[str] = mapped_column(String(120))
+    response: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Budget(Base):
+    __tablename__ = "budgets"
+    budget_id: Mapped[int] = mapped_column(primary_key=True)  # single row, id 1
+    project_limit_usd: Mapped[float] = mapped_column(Float)
+    user_daily_limit_usd: Mapped[float] = mapped_column(Float)
+    updated_by: Mapped[str | None] = mapped_column(String(80))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class SolutionRecord(Base):
+    """A validated, rule-checked proposal for overcoming one anomaly."""
+    __tablename__ = "solutions"
+    solution_id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = mapped_column(Integer, index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("analysis_jobs.job_id", ondelete="CASCADE"), index=True)
+    anomaly_id: Mapped[int] = mapped_column(Integer, index=True)
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    review: Mapped[dict | None] = mapped_column(JSON)
+    comparison: Mapped[dict | None] = mapped_column(JSON)
+    rules: Mapped[list] = mapped_column(JSON, default=list)
+    outcome: Mapped[str] = mapped_column(String(16))  # ready | needs_review | blocked
+    effective_risk: Mapped[str] = mapped_column(String(10))
+    generator_model: Mapped[str] = mapped_column(String(120))
+    verifier_model: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class RemediationAction(Base):
+    __tablename__ = "remediation_actions"
+    action_id: Mapped[int] = mapped_column(primary_key=True)
+    solution_id: Mapped[int] = mapped_column(Integer, index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("analysis_jobs.job_id", ondelete="CASCADE"), index=True)
+    anomaly_id: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(300))
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+    rollback_plan: Mapped[str] = mapped_column(Text, default="")
+    risk_level: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(20), default="pending_approval", index=True)
+    requires_role: Mapped[str] = mapped_column(String(10))
+    requested_by: Mapped[str] = mapped_column(String(80))
+    decided_by: Mapped[str | None] = mapped_column(String(80))
+    decision_note: Mapped[str | None] = mapped_column(Text)
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True)
+    open_key: Mapped[str | None] = mapped_column(String(80), unique=True)  # set while open: one open action per anomaly
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+    event_id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str | None] = mapped_column(String(80))
+    event: Mapped[str] = mapped_column(String(60), index=True)
+    entity: Mapped[str | None] = mapped_column(String(30))
+    entity_id: Mapped[int | None] = mapped_column(Integer)
+    outcome: Mapped[str] = mapped_column(String(24), default="success")
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

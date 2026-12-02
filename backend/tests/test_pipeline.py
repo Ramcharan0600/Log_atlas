@@ -12,7 +12,7 @@ from app.pipelines.parsing.parser import detect_format, parse_record, parse_time
 from app.pipelines.preprocessing.normalizer import mask_sensitive, normalize
 from app.pipelines.root_cause.analyzer import build_insights, categorize
 from app.pipelines.root_cause.priority import priority_label, priority_score
-from app.pipelines.summarization.summarizer import llm_enhance, rule_summary
+from app.pipelines.summarization.summarizer import rule_summary
 from app.pipelines.templates.miner import grouping_accuracy, mine_templates
 from app.services.analysis import analyze
 from app.services.jobs import parse_files
@@ -244,13 +244,6 @@ def test_categorize_and_priority():
     s, parts = priority_score("FATAL", 500, 1000, 0.9, 3, 0.9, 3, 4)
     assert priority_label(s, "FATAL") == "Critical" and set(parts) == {"severity", "frequency", "anomaly", "trend", "recency", "impact"}
     assert priority_label(5, "INFO") == "Low"
-
-
-def test_llm_disabled_falls_back_without_key():
-    c = {"name": "x", "size": 3, "severity": "ERROR", "priority": "High", "template": "t", "services": {"a": 3}, "first_seen": None, "last_seen": None,
-         "keywords": [], "is_anomalous": False, "trend_ratio": 1.0}
-    assert llm_enhance(rule_summary(c), c, "", "") == (rule_summary(c), "rule")
-    assert llm_enhance(rule_summary(c), c, "openai", "")[1] == "rule"
 
 
 def test_edge_cases_empty_and_duplicates():

@@ -16,7 +16,7 @@ from app.pipelines.parsing.parser import ParsedLog
 from app.pipelines.preprocessing.normalizer import normalize
 from app.pipelines.root_cause.analyzer import build_insights
 from app.pipelines.root_cause.priority import explain_priority, priority_label, priority_score
-from app.pipelines.summarization.summarizer import llm_enhance, rule_summary
+from app.pipelines.summarization.summarizer import rule_summary
 from app.pipelines.templates.miner import compare_template_methods, grouping_accuracy, mine_templates
 
 log = logging.getLogger(__name__)
@@ -31,6 +31,8 @@ DEFAULT_CONFIG = {
     "lowercase": False, "keep_stack_trace": False,
     "run_evaluation": True, "evaluation_max_unique": 4000,
     "random_seed": 42,
+    # AI solutions generated automatically for the highest-scoring anomalies after the analysis (0 = off)
+    "auto_solutions": 0, "ai_analysis": False, "model_mode": "auto", "generator": None, "verifier": None, "requested_by": None,
 }
 LEVEL_ORDER = ["FATAL", "ERROR", "WARN", "INFO", "DEBUG", "UNKNOWN"]
 NOISE_LIKE = {"normal", "0", "false", "-", "ok"}
@@ -159,9 +161,8 @@ def run_experiments(uniq: list[str], inverse: np.ndarray, weights: np.ndarray, t
     return out
 
 
-def analyze(rows: list[ParsedLog], config: dict | None = None, progress=lambda p, s: None, env: dict | None = None) -> dict:
+def analyze(rows: list[ParsedLog], config: dict | None = None, progress=lambda p, s: None) -> dict:
     cfg = {**DEFAULT_CONFIG, **(config or {})}
-    env = env or {}
     np.random.seed(int(cfg["random_seed"]))
     timings: dict[str, float] = {}
     t_all = time.perf_counter()
@@ -213,8 +214,7 @@ def analyze(rows: list[ParsedLog], config: dict | None = None, progress=lambda p
     t = time.perf_counter()
     clusters = describe_clusters(rows, Xu, inverse, weights, anomalies, tinfo, uniq)
     for c in clusters:
-        base = rule_summary(c)
-        c["summary"], c["summary_source"] = llm_enhance(base, c, env.get("llm_provider", ""), env.get("llm_api_key", ""), env.get("llm_model", ""))
+        c["summary"], c["summary_source"] = rule_summary(c), "rule"
     insights = build_insights(clusters, anomalies)
     cmap = {c["cluster_key"]: c for c in clusters}
     for a in anomalies:

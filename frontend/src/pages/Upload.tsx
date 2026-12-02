@@ -6,6 +6,7 @@ import { useJob } from "../hooks/useJob";
 import { useApi } from "../hooks/useApi";
 import { useToast } from "../hooks/useToast";
 import ColumnMapper from "../components/ColumnMapper";
+import ModelPicker, { choiceBody, useModelChoice } from "../components/ModelPicker";
 import { Badge, ErrorBox, Hint, PageHeader, Skeleton } from "../components/ui";
 import { DatasetInfo, Job, UploadedItem } from "../types";
 
@@ -20,6 +21,7 @@ export default function UploadPage() {
   const [pct, setPct] = useState(0); const [err, setErr] = useState(""); const [drag, setDrag] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const [cfg, setCfg] = useState<Cfg>(DEFAULTS);
+  const [choice, setChoice] = useModelChoice(); const [autoSolve, setAutoSolve] = useState(0); const [aiReview, setAiReview] = useState(false);
   const [jobId, setLocalJob] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const job: Job | undefined = jobs.find((j) => j.id === jobId);
@@ -42,7 +44,8 @@ export default function UploadPage() {
   const start = async () => {
     setErr("");
     try {
-      const body = { file_ids: files.map((f) => f.file_id), config: { ...cfg, mask_rules: cfg.mask_rules || "none" } };
+      const { model_mode, generator, verifier } = choiceBody(choice);
+      const body = { file_ids: files.map((f) => f.file_id), config: { ...cfg, mask_rules: cfg.mask_rules || "none", auto_solutions: autoSolve, ai_analysis: aiReview, model_mode, generator, verifier } };
       const r = await api.post<Job>("/analysis/start", body);
       setLocalJob(r.data.id); await refresh(); notify(`Analysis #${r.data.id} started`);
     } catch (e) { setErr(errMsg(e)); }
@@ -98,6 +101,11 @@ export default function UploadPage() {
             <div className="h-title !mt-4">Parsing & privacy</div>
             {chk("lowercase", "Lower-case message text before normalization")}{chk("keep_stack_trace", "Keep multi-line stack traces in normalized text")}{chk("run_evaluation", "Run the TF-IDF/embeddings × DBSCAN/HDBSCAN/K-Means comparison (slower)")}
             <label className="text-sm block"><div className="text-dim mb-1">Mask rules<Hint text="Comma list: email, phone, token, password, apikey, ip, identifier, or 'none'. Applied before anything is stored." /></div><input className="input w-full" value={cfg.mask_rules} onChange={(e) => setCfg({ ...cfg, mask_rules: e.target.value })} /></label>
+            <div className="h-title !mt-4">AI analysis and solutions</div>
+            <ModelPicker value={choice} onChange={setChoice} advanced={false} />
+            <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={aiReview} onChange={(e) => setAiReview(e.target.checked)} />Analyse the logs with this model when processing finishes</label>
+            <label className="text-sm block"><div className="text-dim mb-1">Solve top anomalies automatically<Hint text="After the analysis, propose and verify fixes for the highest-scoring anomalies. Uses the AI budget. 0 = off; you can still request any anomaly later." /></div>
+              <select className="input w-full" value={autoSolve} onChange={(e) => setAutoSolve(Number(e.target.value))}>{[0, 1, 2, 3, 5].map((n) => <option key={n} value={n}>{n === 0 ? "Off" : `Top ${n}`}</option>)}</select></label>
             <button className="btn-primary w-full justify-center mt-2" disabled={!files.length || !!running} onClick={start}><Play size={16} /> Start analysis ({files.length} file{files.length !== 1 && "s"})</button></div>
 
           {job && (
@@ -108,7 +116,7 @@ export default function UploadPage() {
                 <div className="mt-3 text-sm space-y-2"><div className="text-dim">Results preview</div>
                   <div>{job.stats.total_logs?.toLocaleString()} logs · {job.stats.n_templates} templates · {job.stats.n_clusters} clusters · {job.stats.critical} critical · {job.stats.anomalies} anomalies</div>
                   {job.stats.invalid_lines > 0 && <div className="text-med">{job.stats.invalid_lines} invalid line(s) skipped</div>}
-                  <Link to="/" onClick={() => setJobId(job.id)} className="btn-primary">Open dashboard</Link></div>)}
+                  <div className="flex gap-2"><Link to="/" onClick={() => setJobId(job.id)} className="btn-ghost">Open dashboard</Link><Link to="/solve" onClick={() => setJobId(job.id)} className="btn-primary">AI analyse &amp; solve</Link></div></div>)}
             </div>)}
         </div>
       </div>

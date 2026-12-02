@@ -16,12 +16,18 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://logmind:${POSTGRES_PASSWORD:-logmind}@db:5432/logmind
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
-      LLM_PROVIDER: ${LLM_PROVIDER:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-}
       HF_TOKEN: ${HF_TOKEN:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      PROJECT_BUDGET_USD: ${PROJECT_BUDGET_USD:-1.0}
+      USER_DAILY_BUDGET_USD: ${USER_DAILY_BUDGET_USD:-0.25}
+      ALLOW_FAULT_INJECTION: ${ALLOW_FAULT_INJECTION:-false}
     volumes: [appdata:/app/data]
     depends_on:
       db: { condition: service_healthy }

@@ -59,3 +59,64 @@ export type ColumnInfo = {
   suggested_mapping: Record<string, string>; current_mapping?: Record<string, string> | null;
 };
 export type UploadedItem = { file_id?: number; filename: string; size_bytes?: number; preview?: Preview; error?: string; dataset_name?: string | null; is_synthetic?: boolean };
+export type Role = "viewer" | "engineer" | "admin";
+export type User = { id: number; username: string; role: Role; auth_enabled?: boolean };
+export type ModelInfo = {
+  key: string; label: string; provider: string; model: string; open_weight: boolean; quality: number; speed: number; context_tokens: number;
+  price_in_per_m: number; price_out_per_m: number; available: boolean; unavailable_reason?: string | null;
+};
+export type ModelCatalog = { models: ModelInfo[]; auto_choice: Record<string, { model: string; reason: string } | null>; fault_injection: boolean; max_evidence_tokens: number };
+export type ModelChoice = {
+  model_mode: "auto" | "manual"; generator: string | null; verifier: string | null; allow_fallback: boolean; default_model?: string | null;
+  max_evidence_tokens?: number | null; simulate?: string | null; simulate_scope?: "first" | "all";
+};
+export type Run = {
+  id: number; kind: string; status: string; job_id: number; anomaly_id?: number | null; error?: string | null; created_at: string;
+  stages: { stage: string; status: string; detail: Record<string, any>; at: string }[]; result: Record<string, any>; request?: Record<string, any>;
+};
+export type Solution = {
+  id: number; run_id: number; job_id: number; anomaly_id: number; outcome: "ready" | "needs_review" | "blocked"; effective_risk: string; generator_model: string; verifier_model?: string | null;
+  content: {
+    probable_cause: string; category: string; evidence_log_ids: number[]; remediation_steps: { action: string; expected_result: string }[]; rollback_plan: string;
+    verification_steps: string[]; confidence: number; unavailable_information: string[]; injection_flags: unknown[]; simulated: string[]; requested_model?: string | null;
+  };
+  review?: { comments: string } | null;
+  comparison?: {
+    agreement: boolean; disagreements: string[]; fields: Record<string, { generator: unknown; verifier: unknown; agree: boolean }>;
+    arbitration?: { model: string; category: string; risk_level: string; category_supports: string };
+  } | null;
+  rules: { rule: string; passed: boolean; on_failure: string; detail: string }[];
+};
+export type Action = {
+  action_id: number; solution_id: number; job_id: number; anomaly_id: number; title: string; steps: { action: string; expected_result: string }[]; rollback_plan: string;
+  risk_level: string; status: string; requires_role: Role; requested_by: string; decided_by?: string | null; decision_note?: string | null; created_at: string; decided_at?: string | null;
+};
+export type AnomalySolutions = {
+  playbook: { title: string; fix: string[]; investigate: string[]; verify: string; note: string }; solutions: Solution[]; latest_run?: Run | null; actions: Action[];
+};
+export type IncidentResult = {
+  fields?: Record<string, string | string[] | null>; injection_flags: string[]; confirmed_by_user: Record<string, string>;
+  clarification_questions?: { field: string; question: string }[]; contradictions?: { field: string; statements: string[]; explanation: string; detected_by: string }[];
+  model_disagreements?: unknown[]; answers?: { question: string; available: boolean; answer?: string | null; supporting_log_ids: number[]; note?: string }[];
+  related_anomalies?: { id: number; kind: string; score: number; reason: string }[];
+};
+export type LogAnalysisResult = {
+  model: string; requested_model?: string | null; cached: boolean; estimated_cost_usd: number; unverified_figures: string[];
+  report: {
+    overall_status: "healthy" | "degraded" | "critical"; summary: string; unavailable_information: string[];
+    problems: { title: string; explanation: string; category: string; severity: string; anomaly_ids: number[]; log_ids: number[]; recommended_action: string }[];
+  };
+};
+export type BudgetState = {
+  project_usd: number; user_daily_usd: number; project_spent_usd: number; user_spent_today_usd: number; remaining_usd: number; remaining_share: number;
+  usage: { model: string; calls: number; input_tokens: number; output_tokens: number; estimated_cost_usd: number; cache_hits: number; failed: number; avg_latency_ms?: number | null }[];
+};
+export type CompareRow = {
+  model: string; valid: boolean; category?: string; risk_level?: string; confidence?: number; latency_ms?: number; input_tokens?: number; output_tokens?: number;
+  estimated_cost_usd?: number; cached?: boolean; probable_cause?: string; error?: string;
+};
+export type LlmCall = {
+  call_id: number; run_id?: number | null; task: string; model: string; selection_reason?: string | null; prompt_version: string; attempt: number; status: string;
+  error_type?: string | null; error_detail?: string | null; input_tokens: number; output_tokens: number; estimated_cost: number; created_at: string;
+};
+export type AuditRow = { id: number; user?: string | null; event: string; entity?: string | null; entity_id?: number | null; outcome: string; detail: Record<string, unknown>; created_at: string };

@@ -9,22 +9,25 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.auth import method_guard
 from app.core.config import get_settings
 from app.database.session import get_db
-from app.models import AnalysisJob, Anomaly, Cluster, Insight, LogEntry, LogTemplate, ModelExperiment, Report, UploadedFile
+from app.models import (AiRun, AnalysisJob, Anomaly, Cluster, Insight, LogEntry, LogTemplate, ModelExperiment, RemediationAction, Report, SolutionRecord,
+                        UploadedFile)
 from app.pipelines.ingestion.reader import IngestionError, csv_columns, file_ext, read_records, validate_column_map, validate_file
 from app.schemas import ColumnMapping, ExperimentRequest, LoadDataset, StartAnalysis
 from app.services import datasets as ds
 from app.services import jobs
 from app.services import reports as rep
+from app.services.audit import audit
 from app.services.analysis import run_experiments
 
 log = logging.getLogger(__name__)
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(method_guard)])
 
 
 # ---------- helpers -------------------------------------------------------------------------------
@@ -197,9 +200,9 @@ def set_column_map(file_id: int, body: ColumnMapping, db: Session = Depends(get_
 
 # ---------- analysis jobs -------------------------------------------------------------------------
 @router.post("/analysis/start", status_code=202)
-def start_analysis(body: StartAnalysis, db: Session = Depends(get_db)):
+def start_analysis(body: StartAnalysis, request: Request, db: Session = Depends(get_db)):
     try:
-        job = jobs.create_job(db, body.file_ids, body.config.model_dump(exclude_none=True))
+        job = jobs.create_job(db, body.file_ids, {**body.config.model_dump(exclude_none=True), "requested_by": request.state.user.account_id})
     except IngestionError as e:
         raise HTTPException(404, str(e)) from e
     jobs.submit(job.job_id)
@@ -224,11 +227,15 @@ def job_status(job_id: int, db: Session = Depends(get_db)):
 
 
 @router.delete("/analysis/{job_id}", status_code=204)
-def delete_job(job_id: int, db: Session = Depends(get_db)):
+def delete_job(job_id: int, request: Request, db: Session = Depends(get_db)):
     j = get_job(db, job_id)
     if j.status == "running":
         raise HTTPException(409, "Cannot delete a running job")
-    for m in (LogEntry, LogTemplate, Cluster, Anomaly, Insight, ModelExperiment, Report):
+    if db.scalar(select(RemediationAction).where(RemediationAction.job_id == job_id, RemediationAction.open_key.is_not(None))):
+        raise HTTPException(409, "This analysis has open remediation actions; close or reject them first")
+    audit("analysis_deleted", request.state.user.username, entity="job", entity_id=job_id)
+    # model-call and audit records are deliberately kept: spend and history must not disappear with the data
+    for m in (LogEntry, LogTemplate, Cluster, Anomaly, Insight, ModelExperiment, Report, RemediationAction, SolutionRecord, AiRun):
         db.query(m).filter(m.job_id == job_id).delete()
     db.delete(j)
     db.commit()
