@@ -2,8 +2,6 @@
 
 Atlas reads application and server logs and tells you which problems matter. It groups thousands of similar error lines into a small number of clusters, flags unusual behaviour such as spikes and brand-new error patterns, ranks everything by priority, and suggests evidence-backed, clearly unconfirmed root-cause hypotheses. Optional language models propose fixes that the backend validates before you can act on them. Results are explored in an interactive dashboard and can be exported as PDF, CSV or JSON.
 
-> **Atlas has no sign-in.** Anyone who can reach it can view and delete analyses, change the budget limits and use your model API keys up to those limits. Run it locally, or put your own access control in front of it.
-
 ![Overview dashboard](docs/images/overview.jpg)
 
 **Documentation:** topic pages live in [`docs/`](docs), with a combined [`docs/Atlas_Documentation.pdf`](docs/Atlas_Documentation.pdf) (regenerate with `python backend/scripts/build_docs_pdf.py`).
